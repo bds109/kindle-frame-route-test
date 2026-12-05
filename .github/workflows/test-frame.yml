@@ -1,0 +1,36 @@
+name: Publish test frame
+on:
+  workflow_dispatch:
+    inputs:
+      frame:
+        description: Synthetic frame (A or B)
+        type: choice
+        options: [A, B]
+        required: true
+        default: A
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: kindle-test-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Generate calibration image
+        env:
+          TEST_FRAME: ${{ inputs.frame }}
+        run: python3 make_frame.py "$TEST_FRAME" site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
